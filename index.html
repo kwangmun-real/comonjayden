@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>주식 브리핑</title>
+<style>
+  :root { --bg:#0f1115; --card:#171a21; --line:#262a33; --fg:#e6e8ec; --dim:#9aa3af;
+          --up:#22c55e; --down:#ef4444; --accent:#6366f1; }
+  * { box-sizing:border-box; -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+         line-height:1.65; }
+  .wrap { max-width:820px; margin:0 auto; padding:20px 16px 64px; }
+  #gate { min-height:88vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; }
+  #gate h1 { font-size:20px; margin:0; font-weight:650; letter-spacing:-.2px; }
+  #gate p { color:var(--dim); font-size:13px; margin:0; text-align:center; }
+  #pin { width:220px; padding:14px 16px; font-size:22px; letter-spacing:6px; text-align:center;
+         background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:12px; }
+  #pin:focus { outline:none; border-color:var(--accent); }
+  button { padding:13px 30px; font-size:15px; font-weight:600; border:0; border-radius:12px;
+           background:var(--accent); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.55; cursor:default; }
+  #err { color:var(--down); font-size:13px; min-height:18px; }
+  #report { display:none; }
+  #report h1 { font-size:21px; margin:.2em 0 .8em; letter-spacing:-.3px; }
+  #report h2 { font-size:16px; margin:1.9em 0 .6em; padding-bottom:.35em;
+               border-bottom:1px solid var(--line); }
+  #report table { width:100%; border-collapse:collapse; margin:.9em 0; font-size:13.5px;
+                  font-variant-numeric:tabular-nums; }
+  #report th, #report td { padding:8px 9px; border-bottom:1px solid var(--line); text-align:right; }
+  #report th:first-child, #report td:first-child { text-align:left; }
+  #report th { color:var(--dim); font-weight:600; font-size:12.5px; white-space:nowrap; }
+  #report blockquote { margin:.9em 0; padding:11px 14px; background:var(--card);
+                       border-left:3px solid var(--accent); border-radius:0 8px 8px 0;
+                       color:var(--dim); font-size:13.5px; }
+  #report code { background:var(--card); padding:1px 5px; border-radius:5px; font-size:.9em; }
+  #report ul, #report ol { padding-left:1.3em; }
+  #report li { margin:.3em 0; }
+  #report strong { font-weight:650; }
+  .tbl-scroll { overflow-x:auto; }
+  .meta { color:var(--dim); font-size:12px; margin-top:2.6em; padding-top:1em;
+          border-top:1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="gate">
+    <h1>🔒 주식 브리핑</h1>
+    <p>PIN을 입력하면 리포트가 열립니다.<br>이 페이지에는 암호문만 저장돼 있습니다.</p>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="····">
+    <button id="go">열기</button>
+    <div id="err"></div>
+  </div>
+  <div id="report"></div>
+</div>
+
+<script>
+const PAYLOAD = {"v":1,"kdf":{"name":"PBKDF2","hash":"SHA-256","iterations":600000,"salt":"yunji+cD86gCbFtu+Mf9zg=="},"cipher":{"name":"AES-GCM","iv":"aXuRWwYAuvgvOzcY","data":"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"},"generated_at":"2026-12-25 23:46 KST"};
+
+const $ = s => document.querySelector(s);
+const dec = new TextDecoder();
+const b2a = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+
+async function decrypt(pin) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin),
+                                             "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey(
+    { name:"PBKDF2", salt:b2a(PAYLOAD.kdf.salt),
+      iterations:PAYLOAD.kdf.iterations, hash:PAYLOAD.kdf.hash },
+    base, { name:"AES-GCM", length:256 }, false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt(
+    { name:"AES-GCM", iv:b2a(PAYLOAD.cipher.iv) }, key, b2a(PAYLOAD.cipher.data));
+  return dec.decode(plain);
+}
+
+// 리포트에 쓰이는 문법만 처리하는 최소 마크다운 렌더러.
+// 외부 라이브러리를 쓰지 않는다 — CDN 의존을 만들면 오프라인·CSP에서 깨진다.
+function render(md) {
+  const esc = s => s.replace(/[&<>]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;" }[c]));
+  const inline = s => esc(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+
+  const out = [];
+  const lines = md.split("\n");
+  let i = 0;
+  while (i < lines.length) {
+    const ln = lines[i];
+
+    if (/^\s*\|/.test(ln) && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i+1] || "")) {
+      const cells = r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+      const head = cells(ln);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(cells(lines[i++]));
+      out.push('<div class="tbl-scroll"><table><thead><tr>'
+        + head.map(h => `<th>${inline(h)}</th>`).join("")
+        + "</tr></thead><tbody>"
+        + rows.map(r => "<tr>" + r.map(c => `<td>${inline(c)}</td>`).join("") + "</tr>").join("")
+        + "</tbody></table></div>");
+      continue;
+    }
+
+    let m;
+    if ((m = ln.match(/^(#{1,4})\s+(.*)$/))) {
+      out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`);
+    } else if (/^\s*>/.test(ln)) {
+      const buf = [];
+      while (i < lines.length && /^\s*>/.test(lines[i])) buf.push(lines[i++].replace(/^\s*>\s?/, ""));
+      out.push(`<blockquote>${buf.map(inline).join("<br>")}</blockquote>`);
+      continue;
+    } else if (/^\s*(?:[-·*]|\d+\.)\s+/.test(ln)) {
+      const ordered = /^\s*\d+\./.test(ln);
+      const buf = [];
+      while (i < lines.length && /^\s*(?:[-·*]|\d+\.)\s+/.test(lines[i])) {
+        buf.push(lines[i++].replace(/^\s*(?:[-·*]|\d+\.)\s+/, ""));
+      }
+      const t = ordered ? "ol" : "ul";
+      out.push(`<${t}>` + buf.map(b => `<li>${inline(b)}</li>`).join("") + `</${t}>`);
+      continue;
+    } else if (/^\s*---+\s*$/.test(ln)) {
+      // 구분선은 h2 밑줄과 겹쳐 보이므로 버린다
+    } else if (ln.trim() === "") {
+      // 빈 줄 무시
+    } else {
+      out.push(`<p>${inline(ln)}</p>`);
+    }
+    i++;
+  }
+  return out.join("\n");
+}
+
+async function open_() {
+  const pin = $("#pin").value.trim();
+  if (!pin) return;
+  $("#go").disabled = true;
+  $("#err").textContent = "";
+  $("#go").textContent = "복호화 중…";
+  try {
+    const md = await decrypt(pin);
+    $("#report").innerHTML = render(md)
+      + `<div class="meta">생성 ${PAYLOAD.generated_at} · 이 페이지는 검색에 노출되지 않습니다</div>`;
+    $("#gate").style.display = "none";
+    $("#report").style.display = "block";
+  } catch (e) {
+    $("#err").textContent = "PIN이 맞지 않습니다.";
+    $("#pin").value = "";
+    $("#pin").focus();
+  } finally {
+    $("#go").disabled = false;
+    $("#go").textContent = "열기";
+  }
+}
+
+$("#go").addEventListener("click", open_);
+$("#pin").addEventListener("keydown", e => { if (e.key === "Enter") open_(); });
+$("#pin").focus();
+</script>
+</body>
+</html>
